@@ -1,0 +1,21 @@
+# Rust
+target/
+Cargo.lock.bak
+
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+.cxx/
+
+# Generated in CI (never committed)
+android/core-bindings/src/main/jniLibs/
+android/core-bindings/src/main/kotlin/uniffi/
+
+# Secrets
+*.jks
+*.keystore
+keystore.properties
