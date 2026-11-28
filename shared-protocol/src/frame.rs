@@ -34,7 +34,9 @@ pub enum Frame {
     Control(Box<Envelope>),
     Blob(BlobChunk),
     /// Frame kind from a newer protocol revision; skipped by receivers.
-    Unknown { kind: u8 },
+    Unknown {
+        kind: u8,
+    },
 }
 
 #[derive(Debug, Error)]

@@ -14,7 +14,7 @@ fn is_subset(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Object(ao), Value::Object(bo)) => ao
             .iter()
-            .all(|(k, av)| bo.get(k).map_or(false, |bv| is_subset(av, bv))),
+            .all(|(k, av)| bo.get(k).is_some_and(|bv| is_subset(av, bv))),
         (Value::Array(aa), Value::Array(ba)) => {
             aa.len() == ba.len() && aa.iter().zip(ba).all(|(x, y)| is_subset(x, y))
         }
@@ -51,23 +51,53 @@ fn fixtures_roundtrip_and_cover_all_message_types() {
         // Record the message kind covered.
         let t = original["body"]["t"].as_str().unwrap_or("?").to_string();
         seen.insert(match t.as_str() {
-            "command" => format!("command:{}", original["body"]["d"]["cmd"].as_str().unwrap_or("?")),
-            "event" => format!("event:{}", original["body"]["d"]["ev"].as_str().unwrap_or("?")),
+            "command" => format!(
+                "command:{}",
+                original["body"]["d"]["cmd"].as_str().unwrap_or("?")
+            ),
+            "event" => format!(
+                "event:{}",
+                original["body"]["d"]["ev"].as_str().unwrap_or("?")
+            ),
             _ => t,
         });
         count += 1;
     }
 
     let expected: BTreeSet<String> = [
-        "hello", "hello_ack", "pair_start", "pair_challenge", "pair_confirm", "pair_result",
-        "auth_response", "auth_result", "ping", "pong", "bye", "error", "request_snapshot",
-        "request_artwork", "request_app_list",
-        "command:media", "command:volume", "command:key", "command:text",
-        "command:launch_app", "command:system",
-        "event:snapshot", "event:media_session_updated", "event:media_session_removed",
-        "event:primary_session_changed", "event:position_sync", "event:volume_changed",
-        "event:active_app_changed", "event:input_field_changed", "event:capabilities_changed",
-        "event:artwork_ready", "event:app_list", "event:command_result",
+        "hello",
+        "hello_ack",
+        "pair_start",
+        "pair_challenge",
+        "pair_confirm",
+        "pair_result",
+        "auth_response",
+        "auth_result",
+        "ping",
+        "pong",
+        "bye",
+        "error",
+        "request_snapshot",
+        "request_artwork",
+        "request_app_list",
+        "command:media",
+        "command:volume",
+        "command:key",
+        "command:text",
+        "command:launch_app",
+        "command:system",
+        "event:snapshot",
+        "event:media_session_updated",
+        "event:media_session_removed",
+        "event:primary_session_changed",
+        "event:position_sync",
+        "event:volume_changed",
+        "event:active_app_changed",
+        "event:input_field_changed",
+        "event:capabilities_changed",
+        "event:artwork_ready",
+        "event:app_list",
+        "event:command_result",
     ]
     .iter()
     .map(|s| s.to_string())

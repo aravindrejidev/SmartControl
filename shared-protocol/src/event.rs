@@ -15,7 +15,7 @@ pub enum TvEvent {
         state: Box<TvState>,
     },
     MediaSessionUpdated {
-        session: MediaSession,
+        session: Box<MediaSession>,
     },
     MediaSessionRemoved {
         session_id: SessionId,
@@ -66,6 +66,10 @@ pub enum CommandStatus {
     Unsupported,
     NoActiveSession,
     /// Drives UI hints such as "Enable Notification Access on the TV".
-    PermissionMissing { permission: String },
-    Failed { message: String },
+    PermissionMissing {
+        permission: String,
+    },
+    Failed {
+        message: String,
+    },
 }
