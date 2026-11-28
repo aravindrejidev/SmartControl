@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "seq": 30,
+  "ack": true,
+  "body": {
+    "t": "command",
+    "d": {
+      "cmd": "media",
+      "session_id": null,
+      "action": {
+        "type": "seek_to",
+        "position_ms": 83000
+      }
+    }
+  }
+}

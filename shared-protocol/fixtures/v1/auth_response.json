@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "seq": 2,
+  "body": {
+    "t": "auth_response",
+    "d": {
+      "hmac": "ffeeddccbbaa99887766554433221100"
+    }
+  }
+}

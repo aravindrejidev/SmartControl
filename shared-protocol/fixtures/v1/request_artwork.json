@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "seq": 21,
+  "body": {
+    "t": "request_artwork",
+    "d": {
+      "id": "0123456789abcdef0123456789abcdef"
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "v": 1,
+  "seq": 40,
+  "re": 20,
+  "body": {
+    "t": "event",
+    "d": {
+      "ev": "snapshot",
+      "state": {
+        "device": {
+          "device_id": "c3d2a6e0-55b1-4f0e-8a3b-9a1e22d4f7aa",
+          "name": "Living Room TV",
+          "model": "BRAVIA 4K",
+          "os_version": "12",
+          "app_version": "0.1.0"
+        },
+        "capabilities": {
+          "media_sessions": true,
+          "active_app": false,
+          "key_injection": false,
+          "text_input": false,
+          "app_launch": false,
+          "artwork": false
+        },
+        "media": {
+          "sessions": [
+            {
+              "id": "sess-1",
+              "package": "com.spotify.tv.android",
+              "app_label": "Spotify",
+              "playback": "playing",
+              "metadata": {
+                "title": "Song Title",
+                "artist": "Artist Name",
+                "album": "Album Name",
+                "duration_ms": 215000,
+                "artwork": {
+                  "id": "0123456789abcdef0123456789abcdef",
+                  "mime": "image/jpeg",
+                  "bytes": 48211,
+                  "width": 640,
+                  "height": 640
+                }
+              },
+              "position_ms": 12000,
+              "speed": 1.0,
+              "supported": [
+                "play",
+                "pause",
+                "next",
+                "previous",
+                "seek"
+              ]
+            }
+          ],
+          "primary": "sess-1"
+        },
+        "volume": {
+          "level": 8,
+          "max": 15,
+          "muted": false,
+          "fixed": false
+        },
+        "active_app": {
+          "package": "com.spotify.tv.android",
+          "label": "Spotify",
+          "activity": null,
+          "kind": "music"
+        },
+        "input_field": null
+      }
+    }
+  }
+}

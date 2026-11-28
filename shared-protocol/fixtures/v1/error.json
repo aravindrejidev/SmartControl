@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "seq": 12,
+  "body": {
+    "t": "error",
+    "d": {
+      "code": "bad_request",
+      "message": "unexpected message before authentication"
+    }
+  }
+}

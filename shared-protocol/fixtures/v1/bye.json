@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "seq": 99,
+  "body": {
+    "t": "bye",
+    "d": {
+      "reason": "user_disconnect"
+    }
+  }
+}

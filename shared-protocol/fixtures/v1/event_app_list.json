@@ -1,0 +1,30 @@
+{
+  "v": 1,
+  "seq": 50,
+  "re": 22,
+  "body": {
+    "t": "event",
+    "d": {
+      "ev": "app_list",
+      "apps": [
+        {
+          "package": "com.google.android.youtube.tv",
+          "label": "YouTube",
+          "icon": null
+        },
+        {
+          "package": "com.netflix.ninja",
+          "label": "Netflix",
+          "icon": {
+            "id": "0123456789abcdef0123456789abcdef",
+            "mime": "image/jpeg",
+            "bytes": 48211,
+            "width": 640,
+            "height": 640
+          }
+        }
+      ],
+      "revision": 3
+    }
+  }
+}

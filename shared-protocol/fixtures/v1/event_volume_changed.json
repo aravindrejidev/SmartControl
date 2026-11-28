@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "seq": 45,
+  "body": {
+    "t": "event",
+    "d": {
+      "ev": "volume_changed",
+      "volume": {
+        "level": 8,
+        "max": 15,
+        "muted": false,
+        "fixed": false
+      }
+    }
+  }
+}

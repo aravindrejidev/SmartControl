@@ -1,0 +1,38 @@
+{
+  "v": 1,
+  "seq": 41,
+  "body": {
+    "t": "event",
+    "d": {
+      "ev": "media_session_updated",
+      "session": {
+        "id": "sess-1",
+        "package": "com.spotify.tv.android",
+        "app_label": "Spotify",
+        "playback": "playing",
+        "metadata": {
+          "title": "Song Title",
+          "artist": "Artist Name",
+          "album": "Album Name",
+          "duration_ms": 215000,
+          "artwork": {
+            "id": "0123456789abcdef0123456789abcdef",
+            "mime": "image/jpeg",
+            "bytes": 48211,
+            "width": 640,
+            "height": 640
+          }
+        },
+        "position_ms": 12000,
+        "speed": 1.0,
+        "supported": [
+          "play",
+          "pause",
+          "next",
+          "previous",
+          "seek"
+        ]
+      }
+    }
+  }
+}

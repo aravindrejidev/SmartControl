@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "seq": 4,
+  "re": 2,
+  "body": {
+    "t": "pair_challenge",
+    "d": {
+      "spake_msg": "0f1e2d3c4b5a6978"
+    }
+  }
+}

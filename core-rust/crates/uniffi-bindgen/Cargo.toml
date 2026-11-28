@@ -1,0 +1,9 @@
+[package]
+name = "uniffi-bindgen"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Runs the UniFFI binding generator (used by CI)."
+
+[dependencies]
+uniffi = { workspace = true, features = ["cli"] }

@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "seq": 32,
+  "body": {
+    "t": "command",
+    "d": {
+      "cmd": "volume",
+      "action": {
+        "type": "set",
+        "level": 12
+      }
+    }
+  }
+}

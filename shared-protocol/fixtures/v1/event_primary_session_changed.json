@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "seq": 43,
+  "body": {
+    "t": "event",
+    "d": {
+      "ev": "primary_session_changed",
+      "session_id": "sess-1"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "seq": 44,
+  "body": {
+    "t": "event",
+    "d": {
+      "ev": "position_sync",
+      "session_id": "sess-1",
+      "position_ms": 90000,
+      "speed": 1.0
+    }
+  }
+}

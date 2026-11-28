@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "seq": 47,
+  "body": {
+    "t": "event",
+    "d": {
+      "ev": "input_field_changed",
+      "field": {
+        "hint": "Search",
+        "text": "",
+        "multiline": false,
+        "kind": "search"
+      }
+    }
+  }
+}

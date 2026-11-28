@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "seq": 33,
+  "body": {
+    "t": "command",
+    "d": {
+      "cmd": "key",
+      "key": "dpad_up",
+      "press": "click"
+    }
+  }
+}

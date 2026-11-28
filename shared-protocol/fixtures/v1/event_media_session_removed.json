@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "seq": 42,
+  "body": {
+    "t": "event",
+    "d": {
+      "ev": "media_session_removed",
+      "session_id": "sess-1"
+    }
+  }
+}

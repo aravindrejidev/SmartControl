@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "seq": 52,
+  "re": 31,
+  "body": {
+    "t": "event",
+    "d": {
+      "ev": "command_result",
+      "status": {
+        "code": "permission_missing",
+        "permission": "notification_access"
+      }
+    }
+  }
+}

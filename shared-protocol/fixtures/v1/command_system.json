@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "seq": 36,
+  "body": {
+    "t": "command",
+    "d": {
+      "cmd": "system",
+      "action": {
+        "type": "open_settings"
+      }
+    }
+  }
+}

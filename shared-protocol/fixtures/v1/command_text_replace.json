@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "seq": 34,
+  "body": {
+    "t": "command",
+    "d": {
+      "cmd": "text",
+      "action": {
+        "type": "replace",
+        "text": "hello"
+      }
+    }
+  }
+}

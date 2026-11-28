@@ -1,0 +1,15 @@
+[package]
+name = "sc-ffi"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "UniFFI bindings exposing the Smart Control engine to Kotlin."
+
+[lib]
+name = "sc_ffi"
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+sc-protocol = { workspace = true }
+serde_json = { workspace = true }
+uniffi = { workspace = true }

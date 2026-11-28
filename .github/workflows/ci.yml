@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------- Rust
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+
+      # Advisory in Step 1 (code was written without a local toolchain).
+      # Remove continue-on-error after the first green run.
+      - name: Format check
+        run: cargo fmt --all -- --check
+        continue-on-error: true
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+        continue-on-error: true
+
+      - name: Tests
+        run: cargo test --workspace
+
+  # ------------------------------------------- Native libs + Kotlin bindings
+  android-libs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build native libraries (3 ABIs)
+        run: >
+          cargo ndk --platform 26
+          -t arm64-v8a -t armeabi-v7a -t x86_64
+          -o android/core-bindings/src/main/jniLibs
+          build --release -p sc-ffi
+
+      - name: Build host library (input for the binding generator)
+        run: cargo build --release -p sc-ffi
+
+      - name: Generate Kotlin bindings
+        run: >
+          cargo run --release -p uniffi-bindgen --
+          generate --library target/release/libsc_ffi.so
+          --language kotlin --no-format
+          --out-dir android/core-bindings/src/main/kotlin
+
+      - name: Show what was produced
+        run: |
+          find android/core-bindings/src/main/jniLibs -type f
+          find android/core-bindings/src/main/kotlin -type f
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-bindings-generated
+          path: |
+            android/core-bindings/src/main/jniLibs
+            android/core-bindings/src/main/kotlin
+          if-no-files-found: error
+
+  # ----------------------------------------------------------------- APKs
+  apk:
+    needs: android-libs
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [tv-agent, mobile-app]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-bindings-generated
+          path: android/core-bindings/src/main
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Assemble debug APK
+        run: gradle :${{ matrix.module }}:assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smart-control-${{ matrix.module }}-debug
+          path: ${{ matrix.module }}/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "seq": 3,
+  "body": {
+    "t": "pair_confirm",
+    "d": {
+      "mac": "deadbeefcafebabe"
+    }
+  }
+}

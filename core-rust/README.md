@@ -1,12 +1,15 @@
 # core-rust
 
-Cargo workspace (root `Cargo.toml` is added in Step 1; it also includes `../shared-protocol`).
+Rust crates of the engine. The Cargo workspace root is the repository's top-level `Cargo.toml`
+(it also contains `../shared-protocol`).
 
-| Crate | Responsibility |
-|---|---|
-| `sc-transport` | TCP connection, frame read/write, backpressure |
-| `sc-session` | Connection state machine, handshake, pairing, heartbeat, reconnect backoff, `DiscoveryProvider` trait |
-| `sc-engine` | `Controller` and `Agent` public API, event dispatch, Tokio runtime ownership |
-| `sc-ffi` | UniFFI bindings (`cdylib`), callback interfaces for Kotlin |
+| Crate | Status | Responsibility |
+|---|---|---|
+| `sc-ffi` | Step 1 | UniFFI bindings (`cdylib`) exposed to Kotlin |
+| `uniffi-bindgen` | Step 1 | Runs the UniFFI generator in CI |
+| `sc-transport` | Step 2 | TCP connection, frame read/write |
+| `sc-session` | Step 2 | State machine, handshake, heartbeat, backoff, `DiscoveryProvider` trait (pairing in Step 4) |
+| `sc-engine` | Step 2 | `Controller` and `Agent` API, event dispatch, Tokio runtime |
 
-Dependency direction: `sc-ffi -> sc-engine -> sc-session -> sc-transport -> shared-protocol`.
+Dependency direction: `sc-ffi -> sc-engine -> sc-session -> sc-transport -> sc-protocol`.
+Folders for the Step 2 crates exist with a README only; they join the workspace when they get a `Cargo.toml`.

@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "seq": 31,
+  "ack": true,
+  "body": {
+    "t": "command",
+    "d": {
+      "cmd": "media",
+      "session_id": "sess-1",
+      "action": {
+        "type": "toggle_play_pause"
+      }
+    }
+  }
+}

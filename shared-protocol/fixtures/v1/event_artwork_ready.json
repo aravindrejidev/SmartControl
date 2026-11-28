@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "seq": 49,
+  "body": {
+    "t": "event",
+    "d": {
+      "ev": "artwork_ready",
+      "artwork": {
+        "id": "0123456789abcdef0123456789abcdef",
+        "mime": "image/jpeg",
+        "bytes": 48211,
+        "width": 640,
+        "height": 640
+      }
+    }
+  }
+}

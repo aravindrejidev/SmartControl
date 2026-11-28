@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "seq": 20,
+  "body": {
+    "t": "request_snapshot"
+  }
+}

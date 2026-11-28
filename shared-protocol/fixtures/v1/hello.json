@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "seq": 1,
+  "body": {
+    "t": "hello",
+    "d": {
+      "min_version": 1,
+      "max_version": 1,
+      "device": {
+        "device_id": "7b0f6f1e-0a54-4c3a-9d7e-1f6c3f0b2a11",
+        "name": "Pixel 8",
+        "model": "Pixel 8",
+        "os_version": "15",
+        "app_version": "0.1.0"
+      },
+      "role": "controller"
+    }
+  }
+}

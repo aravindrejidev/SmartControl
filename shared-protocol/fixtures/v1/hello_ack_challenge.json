@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "seq": 2,
+  "re": 1,
+  "body": {
+    "t": "hello_ack",
+    "d": {
+      "accepted": true,
+      "version": 1,
+      "device": {
+        "device_id": "c3d2a6e0-55b1-4f0e-8a3b-9a1e22d4f7aa",
+        "name": "Living Room TV",
+        "model": "BRAVIA 4K",
+        "os_version": "12",
+        "app_version": "0.1.0"
+      },
+      "auth": {
+        "mode": "challenge",
+        "nonce": "00112233445566778899aabbccddeeff"
+      }
+    }
+  }
+}

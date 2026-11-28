@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "seq": 3,
+  "re": 2,
+  "body": {
+    "t": "auth_result",
+    "d": {
+      "ok": true
+    }
+  }
+}

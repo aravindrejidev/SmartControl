@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "seq": 48,
+  "body": {
+    "t": "event",
+    "d": {
+      "ev": "capabilities_changed",
+      "capabilities": {
+        "media_sessions": true,
+        "active_app": false,
+        "key_injection": false,
+        "text_input": false,
+        "app_launch": false,
+        "artwork": false
+      }
+    }
+  }
+}

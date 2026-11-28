@@ -5,7 +5,7 @@ Roles:
 - **Controller**: the phone. Always opens the connection.
 - **Agent**: the TV app. Listens on a TCP port (tentative default `48210`) and advertises `_smartcontrol._tcp` via mDNS.
 
-The Rust types below are a **sketch** of what lands in `shared-protocol/src/`. Field names are final enough to review; exact types are settled in Step 1.
+The authoritative definitions are the Rust types in `shared-protocol/src/` (crate `sc-protocol`); the JSON examples in `shared-protocol/fixtures/v1/` are tested against them in CI. The sketches below are for reading.
 
 ## 1. Transport and framing
 
@@ -43,7 +43,7 @@ JSON is used for control frames in v1 for debuggability. Switching to a binary e
 | `ack` | Controller asks for `command_result` even on success. Failures are always reported. |
 | `body` | Adjacently tagged message: `t` = type, `d` = data |
 
-Forward compatibility: unknown `t` values and unknown fields are ignored and logged.
+Forward compatibility: unknown `t`, `ev` and `cmd` values decode to an `Unknown` variant, unknown fields are ignored, and unknown frame kinds are skipped. Binary fields (nonces, MACs, tokens) are lowercase hex strings in JSON.
 
 ## 3. Session messages
 
@@ -188,23 +188,25 @@ Position model: `position_ms` + `speed` are valid at the moment the phone receiv
 
 ## 5. Events: TV -> Phone
 
-| `t` | Data | Sent when |
+Sent as `body.t = "event"`; `d.ev` selects the kind.
+
+| `ev` | Data | Sent when |
 |---|---|---|
-| `snapshot` | `TvState` | After auth, and on `request_snapshot` |
-| `media_session_updated` | `MediaSession` | Metadata, playback state or supported actions changed |
+| `snapshot` | `state: TvState` | After auth, and on `request_snapshot` |
+| `media_session_updated` | `session: MediaSession` | Metadata, playback state or supported actions changed |
 | `media_session_removed` | `session_id` | Session ended |
 | `primary_session_changed` | `session_id?` | Agent's choice of "main" session changed |
 | `position_sync` | `session_id`, `position_ms`, `speed` | Seek, play/pause, speed change, and every 5 s while playing |
-| `volume_changed` | `VolumeState` | Any volume or mute change |
-| `active_app_changed` | `app?` | Foreground app or activity changed |
-| `input_field_changed` | `field?` | A text field gained or lost focus |
-| `capabilities_changed` | `Capabilities` | e.g. user just granted Notification Access |
-| `artwork_ready` | `ArtworkRef` | New artwork available; phone may request it |
+| `volume_changed` | `volume: VolumeState` | Any volume or mute change |
+| `active_app_changed` | `app: ActiveApp?` | Foreground app or activity changed |
+| `input_field_changed` | `field: InputField?` | A text field gained or lost focus |
+| `capabilities_changed` | `capabilities: Capabilities` | e.g. user just granted Notification Access |
+| `artwork_ready` | `artwork: ArtworkRef` | New artwork available; phone may request it |
 | `app_list` | `apps: Vec<AppInfo>`, `revision` | Reply to `request_app_list` |
-| `command_result` | `status: CommandStatus` (with `re` set) | Failure, or success when `ack = true` |
+| `command_result` | `status: CommandStatus` (envelope `re` = command's `seq`) | Failure, or success when `ack = true` |
 
 ```rust
-pub enum CommandStatus {
+pub enum CommandStatus {          // JSON: { "code": "ok" | "unsupported" | "permission_missing" | ... }
     Ok,
     Unsupported,
     NoActiveSession,
@@ -220,11 +222,11 @@ Sent as `body.t = "command"`; `d.cmd` selects the kind.
 ```rust
 pub enum Command {
     Media    { session_id: Option<SessionId>, action: MediaAction },   // None = primary session
-    Volume   (VolumeAction),
+    Volume   { action: VolumeAction },
     Key      { key: RemoteKey, press: KeyPress },
-    Text     (TextAction),
+    Text     { action: TextAction },
     LaunchApp{ package: String, activity: Option<String>, deep_link: Option<String> },
-    System   (SystemAction),
+    System   { action: SystemAction },
 }
 
 pub enum MediaAction  { Play, Pause, TogglePlayPause, Stop, Next, Previous,

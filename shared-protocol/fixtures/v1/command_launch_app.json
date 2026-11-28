@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "seq": 35,
+  "ack": true,
+  "body": {
+    "t": "command",
+    "d": {
+      "cmd": "launch_app",
+      "package": "com.google.android.youtube.tv",
+      "activity": null,
+      "deep_link": null
+    }
+  }
+}
