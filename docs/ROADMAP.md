@@ -2,10 +2,10 @@
 
 Each step ends with something that builds in CI and is demonstrable. Deliverables come as a **patch zip** (only new/changed files) unless stated otherwise.
 
-## Step 0 - Skeleton and design (this zip)
+## Step 0 - Skeleton and design (done)
 Folder structure, architecture, protocol draft, roadmap.
 
-## Step 1 - Toolchain smoke test
+## Step 1 - Toolchain smoke test (done)
 Goal: prove the hardest part early, because there is no local build.
 - Cargo workspace; `shared-protocol` with the v1 types, JSON fixtures and round-trip tests.
 - `sc-ffi` exposes one function (`engine_version()`); UniFFI generates Kotlin.
@@ -13,7 +13,7 @@ Goal: prove the hardest part early, because there is no local build.
 - GitHub Actions: `rust`, `android-libs` (3 ABIs), `apk-tv`, `apk-mobile`.
 - Done when: both debug APKs download from the Actions run and show the Rust version string.
 
-## Step 2 - Connection slice
+## Step 2 - Connection slice (in progress)
 - `sc-transport` (framing over TCP), `sc-session` (state machine, heartbeat, backoff), `sc-engine` (`Controller`, `Agent`).
 - Manual IP connect, no pairing yet. `hello`, `ping/pong`, `snapshot` with device info only.
 - TV: foreground service + status screen (IP, port, connected controller).

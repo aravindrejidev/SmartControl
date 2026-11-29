@@ -1,4 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Smart Control</string>
+
+    <string name="connect_title">Connect to TV</string>
+    <string name="field_tv_ip">TV IP address</string>
+    <string name="field_port">Port</string>
+    <string name="action_connect">Connect</string>
+    <string name="action_disconnect">Disconnect</string>
+    <string name="hint_tv_ip">Open Smart Control Agent on the TV. It shows the IP address and port to enter here.</string>
+    <string name="tv_info">TV: %1$s (%2$s)</string>
+
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_discovering">Searching…</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_pairing">Pairing…</string>
+    <string name="status_authenticating">Authenticating…</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_reconnecting">Reconnecting (attempt %1$d, retry in %2$d s)</string>
+
+    <string name="reason_version_mismatch">The TV app and this app are not compatible. Update both.</string>
+    <string name="reason_revoked">This phone was removed from the TV.</string>
+    <string name="reason_busy">The TV is already controlled by another phone.</string>
 </resources>

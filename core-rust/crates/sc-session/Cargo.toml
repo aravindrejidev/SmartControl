@@ -1,0 +1,12 @@
+[package]
+name = "sc-session"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Smart Control session layer: connection state, backoff, handshake, heartbeat link."
+
+[dependencies]
+sc-protocol = { workspace = true }
+sc-transport = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }

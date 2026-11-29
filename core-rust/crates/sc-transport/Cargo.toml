@@ -1,0 +1,11 @@
+[package]
+name = "sc-transport"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Frame I/O over TCP (or any async byte stream) for Smart Control."
+
+[dependencies]
+sc-protocol = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }

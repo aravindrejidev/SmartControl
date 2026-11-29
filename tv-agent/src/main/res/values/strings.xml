@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Smart Control Agent</string>
+    <string name="notification_channel">Smart Control</string>
+    <string name="notification_text">Waiting for your phone</string>
+
+    <string name="pair_hint">On your phone, open Smart Control and enter:</string>
+    <string name="label_ip">IP address: %1$s</string>
+    <string name="label_port">Port: %1$d</string>
+    <string name="ip_unknown">not connected to a network</string>
+
+    <string name="status_starting">Starting…</string>
+    <string name="status_waiting">Waiting for a phone…</string>
+    <string name="status_connected">Connected to %1$s</string>
+    <string name="status_error">Could not start: %1$s</string>
 </resources>

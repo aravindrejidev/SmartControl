@@ -1,0 +1,12 @@
+[package]
+name = "sc-engine"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Smart Control engine: Controller (phone) and Agent (TV) roles."
+
+[dependencies]
+sc-protocol = { workspace = true }
+sc-transport = { workspace = true }
+sc-session = { workspace = true }
+tokio = { workspace = true }

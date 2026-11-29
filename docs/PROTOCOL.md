@@ -63,11 +63,14 @@ Agent -> Controller:
 
 ```rust
 pub enum AuthMode {
+    Open,                                // development only, see below
     PairingRequired,
     Challenge { nonce: Vec<u8> },
     Rejected { reason: RejectReason },   // VersionMismatch | Revoked | Busy
 }
 ```
+
+`Open` means "no authentication": the Agent accepts any controller on the LAN, one at a time. It exists so the connection layer can be built and tested before pairing (Step 4) and is removed then. Admission rules in the meantime: a second controller with a different `device_id` is answered with `rejected{ busy }`; the same `device_id` reconnecting replaces the old connection (the TV may not yet have noticed that the old one died), which is told `bye{ "replaced" }`.
 
 ### 3.2 First-time pairing (PIN or QR)
 

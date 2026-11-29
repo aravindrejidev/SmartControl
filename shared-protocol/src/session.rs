@@ -30,6 +30,8 @@ pub enum RejectReason {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "mode", rename_all = "snake_case")]
 pub enum AuthMode {
+    /// No authentication. Development builds only; removed once pairing lands (Step 4).
+    Open,
     PairingRequired,
     Challenge {
         #[serde(with = "crate::hex_bytes")]

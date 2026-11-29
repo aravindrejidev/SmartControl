@@ -3,14 +3,14 @@
 Context-aware smart controller for Android and Android TV.
 A phone (**Controller**) talks to a TV (**Agent**) over the local Wi-Fi network.
 
-Status: **Step 1 - toolchain smoke test.** Protocol types, UniFFI bridge, two stub apps and CI. No connection logic yet.
+Status: **Step 2 - connection slice.** Phone connects to the TV by IP, with heartbeat and automatic reconnect. No pairing, media or remote controls yet.
 
 ## Layout
 
 | Path | Purpose |
 |------|---------|
 | `shared-protocol/` | Rust crate: protocol types, framing, JSON fixtures. Single source of truth for the wire format. No I/O. |
-| `core-rust/` | Rust crates: `sc-ffi` (UniFFI bindings) and `uniffi-bindgen` now; transport, session and engine crates arrive in Step 2. |
+| `core-rust/` | Rust crates: `sc-transport`, `sc-session`, `sc-engine`, `sc-ffi` (UniFFI), `uniffi-bindgen`. |
 | `android/core-bindings/` | `:core-bindings` Gradle library: generated Kotlin bindings + native `.so` files. Shared by both apps. |
 | `tv-agent/` | `:tv-agent` Android TV companion app (Kotlin, minimal UI, foreground service). |
 | `mobile-app/` | `:mobile-app` full controller app (Kotlin, Jetpack Compose, Liquid Glass UI). |

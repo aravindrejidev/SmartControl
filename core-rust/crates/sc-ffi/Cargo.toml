@@ -11,5 +11,9 @@ crate-type = ["cdylib", "lib"]
 
 [dependencies]
 sc-protocol = { workspace = true }
+sc-session = { workspace = true }
+sc-engine = { workspace = true }
 serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
 uniffi = { workspace = true }
