@@ -3,7 +3,7 @@
 Context-aware smart controller for Android and Android TV.
 A phone (**Controller**) talks to a TV (**Agent**) over the local Wi-Fi network.
 
-Status: **Step 2 - connection slice.** Phone connects to the TV by IP, with heartbeat and automatic reconnect. No pairing, media or remote controls yet.
+Status: **Step 2.5 - Liquid Glass foundation.** Phone connects to the TV by IP (heartbeat, automatic reconnect); the phone UI is built on Liquid Glass. No pairing, media or remote controls yet.
 
 ## Layout
 
@@ -33,3 +33,7 @@ Status: **Step 2 - connection slice.** Phone connects to the TV by IP, with hear
 
 Everything builds in GitHub Actions (`.github/workflows/ci.yml`). Open the Actions tab, pick the latest run and download
 `smart-control-tv-agent-debug` and `smart-control-mobile-app-debug` from **Artifacts**.
+
+## Third-party code
+
+See [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) (Liquid Glass components, Apache-2.0).

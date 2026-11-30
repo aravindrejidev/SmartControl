@@ -91,16 +91,24 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: actions/download-artifact@v4
         with:
           name: core-bindings-generated
           path: android/core-bindings/src/main
 
+      # The Liquid Glass libraries need compileSdk 37. Install it up front when the runner image lacks it.
+      - name: Ensure Android SDK 37
+        run: |
+          if [ ! -d "$ANDROID_HOME/platforms/android-37" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37" "build-tools;37.0.0" \
+              || echo "sdkmanager failed; Gradle will try to download the SDK itself"
+          fi
+
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
+          gradle-version: "9.7.1"
 
       # Retry: dependency downloads occasionally fail with HTTP 429 / timeouts.
       - name: Assemble debug APK
