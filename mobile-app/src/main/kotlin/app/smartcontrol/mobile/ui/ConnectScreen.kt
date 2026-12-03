@@ -36,9 +36,9 @@ import androidx.compose.ui.unit.sp
 import app.smartcontrol.mobile.MainViewModel
 import app.smartcontrol.mobile.R
 import app.smartcontrol.mobile.ui.glass.GlassCard
-import app.smartcontrol.mobile.ui.glass.GlassScaffold
 import app.smartcontrol.mobile.ui.glass.GlassTextField
 import app.smartcontrol.mobile.ui.glass.LiquidButton
+import com.kyant.backdrop.Backdrop
 import com.kyant.shapes.Capsule
 import uniffi.sc_ffi.ConnectionState
 import uniffi.sc_ffi.DisconnectReason
@@ -48,9 +48,9 @@ private val Green = Color(0xFF2E9E5B)
 private val Amber = Color(0xFFE0A100)
 private val Grey = Color(0xFF8A8F98)
 
-/** Manual IP connect screen, built on Liquid Glass. */
+/** The "TV" tab: manual IP connect, built on Liquid Glass. */
 @Composable
-fun ConnectScreen(viewModel: MainViewModel) {
+fun ConnectContent(viewModel: MainViewModel, backdrop: Backdrop) {
     val isLightTheme = !isSystemInDarkTheme()
     val contentColor = if (isLightTheme) Color.Black else Color.White
     val accentColor = if (isLightTheme) Color(0xFF0088FF) else Color(0xFF0091FF)
@@ -68,85 +68,88 @@ fun ConnectScreen(viewModel: MainViewModel) {
         state is ConnectionState.Reconnecting
     val engine = remember { runCatching { engineVersion() }.getOrElse { "engine unavailable" } }
 
-    GlassScaffold { backdrop ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            BasicText(
-                text = stringResource(R.string.connect_title),
-                style = TextStyle(contentColor, 32.sp, FontWeight.Bold),
-            )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        BasicText(
+            text = stringResource(R.string.connect_title),
+            style = TextStyle(contentColor, 32.sp, FontWeight.Bold),
+        )
 
-            StatusPill(state, contentColor)
+        StatusPill(state, contentColor)
 
-            GlassCard(backdrop, Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    tv?.let { peer ->
-                        BasicText(
-                            text = stringResource(R.string.tv_info, peer.name, peer.model ?: peer.osVersion),
-                            style = TextStyle(contentColor, 16.sp, FontWeight.Medium),
-                        )
-                    }
-                    GlassTextField(
-                        value = host,
-                        onValueChange = { host = it },
-                        label = stringResource(R.string.field_tv_ip),
-                        enabled = !busy,
-                        keyboardType = KeyboardType.Uri,
-                    )
-                    GlassTextField(
-                        value = portText,
-                        onValueChange = { portText = it.filter(Char::isDigit).take(5) },
-                        label = stringResource(R.string.field_port),
-                        enabled = !busy,
-                        keyboardType = KeyboardType.Number,
-                    )
-                }
-            }
-
-            if (busy) {
-                LiquidButton(
-                    onClick = { viewModel.disconnect() },
-                    backdrop = backdrop,
-                    modifier = Modifier.fillMaxWidth(),
-                    surfaceColor = Color.White.copy(0.3f),
-                ) {
+        GlassCard(backdrop, Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                tv?.device?.let { peer ->
+                    val model = peer.model
                     BasicText(
-                        text = stringResource(R.string.action_disconnect),
-                        style = TextStyle(contentColor, 16.sp),
+                        text = if (model == null || model == peer.name) {
+                            stringResource(R.string.tv_name, peer.name)
+                        } else {
+                            stringResource(R.string.tv_info, peer.name, model)
+                        },
+                        style = TextStyle(contentColor, 16.sp, FontWeight.Medium),
                     )
                 }
-            } else {
-                LiquidButton(
-                    onClick = { if (canConnect) port?.let { viewModel.connect(host, it) } },
-                    backdrop = backdrop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .alpha(if (canConnect) 1f else 0.4f),
-                    tint = accentColor,
-                ) {
-                    BasicText(
-                        text = stringResource(R.string.action_connect),
-                        style = TextStyle(Color.White, 16.sp),
-                    )
-                }
+                GlassTextField(
+                    value = host,
+                    onValueChange = { host = it },
+                    label = stringResource(R.string.field_tv_ip),
+                    enabled = !busy,
+                    keyboardType = KeyboardType.Uri,
+                )
+                GlassTextField(
+                    value = portText,
+                    onValueChange = { portText = it.filter(Char::isDigit).take(5) },
+                    label = stringResource(R.string.field_port),
+                    enabled = !busy,
+                    keyboardType = KeyboardType.Number,
+                )
             }
-
-            BasicText(
-                text = stringResource(R.string.hint_tv_ip),
-                style = TextStyle(contentColor.copy(0.68f), 14.sp),
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-            BasicText(text = engine, style = TextStyle(contentColor.copy(0.5f), 11.sp))
         }
+
+        if (busy) {
+            LiquidButton(
+                onClick = { viewModel.disconnect() },
+                backdrop = backdrop,
+                modifier = Modifier.fillMaxWidth(),
+                surfaceColor = Color.White.copy(0.3f),
+            ) {
+                BasicText(
+                    text = stringResource(R.string.action_disconnect),
+                    style = TextStyle(contentColor, 16.sp),
+                )
+            }
+        } else {
+            LiquidButton(
+                onClick = { if (canConnect) port?.let { viewModel.connect(host, it) } },
+                backdrop = backdrop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(if (canConnect) 1f else 0.4f),
+                tint = accentColor,
+            ) {
+                BasicText(
+                    text = stringResource(R.string.action_connect),
+                    style = TextStyle(Color.White, 16.sp),
+                )
+            }
+        }
+
+        BasicText(
+            text = stringResource(R.string.hint_tv_ip),
+            style = TextStyle(contentColor.copy(0.68f), 14.sp),
+        )
+
+        Spacer(modifier = Modifier.weight(1f))
+        BasicText(text = engine, style = TextStyle(contentColor.copy(0.5f), 11.sp))
     }
 }
 

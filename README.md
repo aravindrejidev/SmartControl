@@ -3,7 +3,7 @@
 Context-aware smart controller for Android and Android TV.
 A phone (**Controller**) talks to a TV (**Agent**) over the local Wi-Fi network.
 
-Status: **Step 2.5 - Liquid Glass foundation.** Phone connects to the TV by IP (heartbeat, automatic reconnect); the phone UI is built on Liquid Glass. No pairing, media or remote controls yet.
+Status: **Step 3 - Now Playing.** The phone shows what the TV is playing and controls play/pause/seek/next/previous and volume, on a Liquid Glass UI. The TV needs notification access enabled once. No pairing or remote (D-pad) controls yet.
 
 ## Layout
 

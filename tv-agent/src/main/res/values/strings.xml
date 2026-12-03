@@ -13,4 +13,10 @@
     <string name="status_waiting">Waiting for a phone…</string>
     <string name="status_connected">Connected to %1$s</string>
     <string name="status_error">Could not start: %1$s</string>
+
+    <string name="access_on">Media access: on. The phone can see what is playing.</string>
+    <string name="access_off">Media access: off. The phone cannot see what is playing yet.</string>
+    <string name="access_button">Open notification access settings</string>
+    <string name="access_failed">This TV has no notification access page. On a computer, run:</string>
+    <string name="access_adb">adb shell cmd notification allow_listener %1$s</string>
 </resources>

@@ -19,6 +19,7 @@ import uniffi.sc_ffi.Peer
 class AgentService : Service() {
 
     private var agent: Agent? = null
+    private var tracker: MediaTracker? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -31,6 +32,8 @@ class AgentService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
+        tracker?.stop()
+        tracker = null
         agent?.stop()
         agent?.close()
         agent = null
@@ -50,8 +53,17 @@ class AgentService : Service() {
             }
         }
         try {
-            val started = Agent(tvPeer(), DEFAULT_PORT.toUShort(), listener)
+            val mediaTracker = MediaTracker(this)
+            val started = Agent(
+                tvPeer(),
+                DEFAULT_PORT.toUShort(),
+                listener,
+                AndroidPlatformHandler(mediaTracker),
+            )
             agent = started
+            tracker = mediaTracker
+            mediaTracker.attach(started)
+            mediaTracker.start()
             AgentStatus.update {
                 it.copy(running = true, port = started.port().toInt(), error = null)
             }
@@ -107,7 +119,7 @@ class AgentService : Service() {
 
     companion object {
         const val DEFAULT_PORT = 48210
-        const val APP_VERSION = "0.2.0"
+        const val APP_VERSION = "0.3.0"
         private const val CHANNEL_ID = "agent"
         private const val NOTIFICATION_ID = 1
     }

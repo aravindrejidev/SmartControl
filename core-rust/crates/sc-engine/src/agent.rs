@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use sc_protocol::{
-    AuthMode, Body, Capabilities, CommandStatus, DeviceInfo, Envelope, MediaState, RejectReason,
-    TvEvent, TvState, VolumeState,
+    AuthMode, Body, Capabilities, Command, CommandStatus, DeviceInfo, Envelope, MediaAction,
+    MediaSession, MediaState, RejectReason, TvEvent, TvState, VolumeAction, VolumeState,
 };
 use sc_session::{
     read_hello, send_hello_ack, spawn_link, supports_version, LinkConfig, LinkHandle, LinkParts,
@@ -15,12 +15,21 @@ use sc_session::{
 use sc_transport::split;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::runtime::Handle;
-use tokio::sync::watch;
+use tokio::sync::{mpsc, watch};
 
 /// Receives agent events. Called from engine threads: return quickly.
 pub trait AgentListener: Send + Sync + 'static {
     fn on_controller_connected(&self, controller: DeviceInfo);
     fn on_controller_disconnected(&self);
+}
+
+/// Does the actual work on the TV (the platform side: Android in production).
+///
+/// Called on a blocking worker thread, so it may take a moment, but should not hang.
+/// `session_id = None` means "the primary session".
+pub trait PlatformHandler: Send + Sync + 'static {
+    fn media_action(&self, session_id: Option<String>, action: MediaAction) -> CommandStatus;
+    fn volume_action(&self, action: VolumeAction) -> CommandStatus;
 }
 
 /// TV side: accepts one controller at a time.
@@ -30,6 +39,8 @@ pub trait AgentListener: Send + Sync + 'static {
 pub struct Agent {
     port: u16,
     shutdown: watch::Sender<bool>,
+    shared: Arc<Shared>,
+    events: mpsc::UnboundedSender<TvEvent>,
 }
 
 impl Agent {
@@ -39,6 +50,7 @@ impl Agent {
         bind: SocketAddr,
         device: DeviceInfo,
         listener: Arc<dyn AgentListener>,
+        handler: Arc<dyn PlatformHandler>,
         timing: Timing,
     ) -> io::Result<Agent> {
         let std_listener = std::net::TcpListener::bind(bind)?;
@@ -46,17 +58,25 @@ impl Agent {
         let port = std_listener.local_addr()?.port();
 
         let (shutdown, shutdown_rx) = watch::channel(false);
+        let (events, events_rx) = mpsc::unbounded_channel();
         let shared = Arc::new(Shared {
             rt: rt.clone(),
             state: Mutex::new(initial_state(&device)),
             device,
             listener,
+            handler,
             timing,
             current: tokio::sync::Mutex::new(None),
             next_connection: AtomicU64::new(1),
         });
-        rt.spawn(accept_loop(std_listener, shared, shutdown_rx));
-        Ok(Agent { port, shutdown })
+        rt.spawn(accept_loop(std_listener, shared.clone(), shutdown_rx));
+        rt.spawn(broadcast_loop(shared.clone(), events_rx));
+        Ok(Agent {
+            port,
+            shutdown,
+            shared,
+            events,
+        })
     }
 
     /// The port actually bound.
@@ -67,6 +87,50 @@ impl Agent {
     /// Stop listening and drop the active connection. Safe to call more than once.
     pub fn stop(&self) {
         let _ = self.shutdown.send(true);
+    }
+
+    // ---- state published to the controller -------------------------------------------------
+
+    /// Add or replace one media session.
+    pub fn update_media_session(&self, session: MediaSession) {
+        self.publish(TvEvent::MediaSessionUpdated {
+            session: Box::new(session),
+        });
+    }
+
+    pub fn remove_media_session(&self, session_id: &str) {
+        self.publish(TvEvent::MediaSessionRemoved {
+            session_id: session_id.to_string(),
+        });
+    }
+
+    /// Choose which session the controller shows by default.
+    pub fn set_primary_session(&self, session_id: Option<String>) {
+        self.publish(TvEvent::PrimarySessionChanged { session_id });
+    }
+
+    /// Re-anchor a session's playback position (seek, pause/resume, periodic refresh).
+    pub fn sync_position(&self, session_id: &str, position_ms: u64, speed: f32) {
+        self.publish(TvEvent::PositionSync {
+            session_id: session_id.to_string(),
+            position_ms,
+            speed,
+        });
+    }
+
+    pub fn update_volume(&self, volume: VolumeState) {
+        self.publish(TvEvent::VolumeChanged { volume });
+    }
+
+    pub fn update_capabilities(&self, capabilities: Capabilities) {
+        self.publish(TvEvent::CapabilitiesChanged { capabilities });
+    }
+
+    /// Update our own snapshot and queue the event for the connected controller, in order.
+    fn publish(&self, event: TvEvent) {
+        let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.apply(&event);
+        let _ = self.events.send(event);
     }
 }
 
@@ -86,6 +150,7 @@ struct Shared {
     rt: Handle,
     device: DeviceInfo,
     listener: Arc<dyn AgentListener>,
+    handler: Arc<dyn PlatformHandler>,
     timing: Timing,
     state: Mutex<TvState>,
     current: tokio::sync::Mutex<Option<ActiveController>>,
@@ -105,6 +170,18 @@ fn initial_state(device: &DeviceInfo) -> TvState {
         },
         active_app: None,
         input_field: None,
+    }
+}
+
+/// Forwards published events to whoever is connected right now, in the order they were published.
+/// Ends when the `Agent` is dropped.
+async fn broadcast_loop(shared: Arc<Shared>, mut events: mpsc::UnboundedReceiver<TvEvent>) {
+    while let Some(event) = events.recv().await {
+        let current = shared.current.lock().await;
+        if let Some(active) = current.as_ref() {
+            // A congested queue drops the event: the next snapshot or position sync catches up.
+            let _ = active.handle.try_send(Body::Event(event), None, false);
+        }
     }
 }
 
@@ -245,20 +322,39 @@ async fn handle_connection(
 async fn handle_message(shared: &Shared, handle: &LinkHandle, envelope: Envelope) {
     match envelope.body {
         Body::RequestSnapshot => send_snapshot(shared, handle, Some(envelope.seq)).await,
-        Body::Command(_) => {
-            // Commands are implemented in a later step.
-            let _ = handle
-                .send(
-                    Body::Event(TvEvent::CommandResult {
-                        status: CommandStatus::Unsupported,
-                    }),
-                    Some(envelope.seq),
-                    false,
-                )
-                .await;
+        Body::Command(command) => {
+            let status = execute(shared, command).await;
+            // Failures are always reported; success only when the controller asked for it.
+            if envelope.ack || !matches!(status, CommandStatus::Ok) {
+                let _ = handle
+                    .send(
+                        Body::Event(TvEvent::CommandResult { status }),
+                        Some(envelope.seq),
+                        false,
+                    )
+                    .await;
+            }
         }
         _ => {}
     }
+}
+
+/// Run a command on a blocking worker so a slow platform call never stalls the connection.
+async fn execute(shared: &Shared, command: Command) -> CommandStatus {
+    let handler = shared.handler.clone();
+    let result = match command {
+        Command::Media { session_id, action } => {
+            tokio::task::spawn_blocking(move || handler.media_action(session_id, action)).await
+        }
+        Command::Volume { action } => {
+            tokio::task::spawn_blocking(move || handler.volume_action(action)).await
+        }
+        // Keys, text, app launch and system actions arrive in later steps.
+        _ => return CommandStatus::Unsupported,
+    };
+    result.unwrap_or_else(|_| CommandStatus::Failed {
+        message: "the TV app failed while running the command".to_string(),
+    })
 }
 
 async fn send_snapshot(shared: &Shared, handle: &LinkHandle, re: Option<u64>) {

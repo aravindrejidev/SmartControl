@@ -6,9 +6,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use sc_engine::{Agent, AgentListener, Controller, ControllerListener};
+use sc_engine::{Agent, AgentListener, Controller, ControllerListener, PlatformHandler};
 use sc_protocol::{
-    AuthMode, Command, CommandStatus, DeviceInfo, RejectReason, SystemAction, TvEvent,
+    AuthMode, Command, CommandStatus, DeviceInfo, MediaAction, MediaActionKind, MediaMetadata,
+    MediaSession, PlaybackState, RejectReason, SystemAction, TvEvent, VolumeAction, VolumeState,
 };
 use sc_session::{
     controller_handshake, read_hello, send_hello_ack, spawn_link, ConnectionState,
@@ -88,18 +89,69 @@ async fn wait_until(what: &str, mut condition: impl FnMut() -> bool) {
     panic!("timed out waiting for: {what}");
 }
 
+/// Records what the agent asked the platform to do.
+#[derive(Default)]
+struct TestHandler {
+    media: Mutex<Vec<(Option<String>, MediaAction)>>,
+    volume: Mutex<Vec<VolumeAction>>,
+    media_result: Mutex<Option<CommandStatus>>,
+}
+
+impl PlatformHandler for TestHandler {
+    fn media_action(&self, session_id: Option<String>, action: MediaAction) -> CommandStatus {
+        self.media.lock().unwrap().push((session_id, action));
+        self.media_result
+            .lock()
+            .unwrap()
+            .clone()
+            .unwrap_or(CommandStatus::Ok)
+    }
+
+    fn volume_action(&self, action: VolumeAction) -> CommandStatus {
+        self.volume.lock().unwrap().push(action);
+        CommandStatus::Ok
+    }
+}
+
 fn start_agent(
     port: u16,
     device: DeviceInfo,
     listener: Arc<AgentRecorder>,
+) -> std::io::Result<Agent> {
+    start_agent_with(port, device, listener, Arc::new(TestHandler::default()))
+}
+
+fn start_agent_with(
+    port: u16,
+    device: DeviceInfo,
+    listener: Arc<AgentRecorder>,
+    handler: Arc<TestHandler>,
 ) -> std::io::Result<Agent> {
     Agent::start(
         &Handle::current(),
         SocketAddr::from(([127, 0, 0, 1], port)),
         device,
         listener,
+        handler,
         Timing::for_tests(),
     )
+}
+
+fn sample_session(id: &str) -> MediaSession {
+    MediaSession {
+        id: id.to_string(),
+        package: "com.example.player".to_string(),
+        app_label: "Player".to_string(),
+        playback: PlaybackState::Playing,
+        metadata: MediaMetadata {
+            title: Some("Song".to_string()),
+            artist: Some("Artist".to_string()),
+            ..MediaMetadata::default()
+        },
+        position_ms: 1000,
+        speed: 1.0,
+        supported: vec![MediaActionKind::Play, MediaActionKind::Pause],
+    }
 }
 
 fn new_controller(device: DeviceInfo, recorder: Arc<ControllerRecorder>) -> Controller {
@@ -373,6 +425,184 @@ async fn version_mismatch_is_fatal_and_not_retried() {
             == Some(ConnectionState::Disconnected(DisconnectReason::Rejected(
                 RejectReason::VersionMismatch,
             )))
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn media_command_reaches_the_platform_handler() {
+    let handler = Arc::new(TestHandler::default());
+    let agent = start_agent_with(
+        0,
+        device("tv-1", "TV"),
+        Arc::new(AgentRecorder::default()),
+        handler.clone(),
+    )
+    .unwrap();
+    let rec = Arc::new(ControllerRecorder::default());
+    let controller = new_controller(device("phone-1", "Pixel"), rec.clone());
+    controller.connect("127.0.0.1", agent.port());
+    wait_until("connected", || {
+        rec.last_state() == Some(ConnectionState::Connected)
+    })
+    .await;
+
+    controller.send(
+        Command::Media {
+            session_id: None,
+            action: MediaAction::SeekTo { position_ms: 83_000 },
+        },
+        true,
+    );
+
+    wait_until("handler called", || handler.media.lock().unwrap().len() == 1).await;
+    assert_eq!(
+        handler.media.lock().unwrap()[0],
+        (None, MediaAction::SeekTo { position_ms: 83_000 })
+    );
+    wait_until("ok result", || {
+        rec.saw_event(|e| {
+            matches!(
+                e,
+                TvEvent::CommandResult {
+                    status: CommandStatus::Ok
+                }
+            )
+        })
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn platform_failures_are_reported_even_without_ack() {
+    let handler = Arc::new(TestHandler::default());
+    *handler.media_result.lock().unwrap() = Some(CommandStatus::PermissionMissing {
+        permission: "notification_access".to_string(),
+    });
+    let agent = start_agent_with(
+        0,
+        device("tv-1", "TV"),
+        Arc::new(AgentRecorder::default()),
+        handler.clone(),
+    )
+    .unwrap();
+    let rec = Arc::new(ControllerRecorder::default());
+    let controller = new_controller(device("phone-1", "Pixel"), rec.clone());
+    controller.connect("127.0.0.1", agent.port());
+    wait_until("connected", || {
+        rec.last_state() == Some(ConnectionState::Connected)
+    })
+    .await;
+
+    controller.send(
+        Command::Media {
+            session_id: None,
+            action: MediaAction::Play,
+        },
+        false,
+    );
+
+    wait_until("permission hint", || {
+        rec.saw_event(|e| {
+            matches!(
+                e,
+                TvEvent::CommandResult {
+                    status: CommandStatus::PermissionMissing { .. }
+                }
+            )
+        })
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn volume_command_reaches_the_platform_handler() {
+    let handler = Arc::new(TestHandler::default());
+    let agent = start_agent_with(
+        0,
+        device("tv-1", "TV"),
+        Arc::new(AgentRecorder::default()),
+        handler.clone(),
+    )
+    .unwrap();
+    let rec = Arc::new(ControllerRecorder::default());
+    let controller = new_controller(device("phone-1", "Pixel"), rec.clone());
+    controller.connect("127.0.0.1", agent.port());
+    wait_until("connected", || {
+        rec.last_state() == Some(ConnectionState::Connected)
+    })
+    .await;
+
+    controller.send(
+        Command::Volume {
+            action: VolumeAction::Set { level: 7 },
+        },
+        false,
+    );
+
+    wait_until("handler called", || handler.volume.lock().unwrap().len() == 1).await;
+    assert_eq!(
+        handler.volume.lock().unwrap()[0],
+        VolumeAction::Set { level: 7 }
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn media_updates_reach_a_connected_controller() {
+    let agent = start_agent(0, device("tv-1", "TV"), Arc::new(AgentRecorder::default())).unwrap();
+    let rec = Arc::new(ControllerRecorder::default());
+    let controller = new_controller(device("phone-1", "Pixel"), rec.clone());
+    controller.connect("127.0.0.1", agent.port());
+    wait_until("snapshot", || {
+        rec.saw_event(|e| matches!(e, TvEvent::Snapshot { .. }))
+    })
+    .await;
+
+    agent.update_media_session(sample_session("s1"));
+    agent.set_primary_session(Some("s1".to_string()));
+    agent.sync_position("s1", 5_000, 1.0);
+    agent.update_volume(VolumeState {
+        level: 4,
+        max: 15,
+        muted: false,
+        fixed: false,
+    });
+
+    wait_until("session update", || {
+        rec.saw_event(|e| matches!(e, TvEvent::MediaSessionUpdated { session } if session.id == "s1"))
+    })
+    .await;
+    wait_until("primary", || {
+        rec.saw_event(|e| {
+            matches!(e, TvEvent::PrimarySessionChanged { session_id } if session_id.as_deref() == Some("s1"))
+        })
+    })
+    .await;
+    wait_until("position", || {
+        rec.saw_event(|e| matches!(e, TvEvent::PositionSync { position_ms: 5_000, .. }))
+    })
+    .await;
+    wait_until("volume", || {
+        rec.saw_event(|e| matches!(e, TvEvent::VolumeChanged { volume } if volume.level == 4))
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_new_controller_gets_the_current_media_in_its_snapshot() {
+    let agent = start_agent(0, device("tv-1", "TV"), Arc::new(AgentRecorder::default())).unwrap();
+    agent.update_media_session(sample_session("s1"));
+    agent.set_primary_session(Some("s1".to_string()));
+
+    let rec = Arc::new(ControllerRecorder::default());
+    let controller = new_controller(device("phone-1", "Pixel"), rec.clone());
+    controller.connect("127.0.0.1", agent.port());
+
+    wait_until("snapshot with the session", || {
+        rec.saw_event(|e| {
+            matches!(e, TvEvent::Snapshot { state }
+                if state.media.sessions.len() == 1 && state.media.primary.as_deref() == Some("s1"))
+        })
     })
     .await;
 }

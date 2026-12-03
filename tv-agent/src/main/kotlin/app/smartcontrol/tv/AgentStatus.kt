@@ -10,6 +10,8 @@ data class AgentUi(
     val port: Int? = null,
     val controllerName: String? = null,
     val error: String? = null,
+    /** Notification access granted: the phone can see what is playing. */
+    val mediaAccess: Boolean = false,
 )
 
 /** Shared between [AgentService] (writes) and the activity (reads). */

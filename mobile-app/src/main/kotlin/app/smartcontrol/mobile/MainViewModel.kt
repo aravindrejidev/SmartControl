@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import app.smartcontrol.mobile.data.DeviceIdentity
 import app.smartcontrol.mobile.data.EngineClient
+import uniffi.sc_ffi.MediaAction
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -13,6 +14,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val connection = engine.state
     val tv = engine.tv
+    val notice = engine.notice
 
     /** Last TV the user connected to, to pre-fill the form. */
     val savedHost: String = prefs.getString(KEY_HOST, "") ?: ""
@@ -25,6 +27,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun disconnect() = engine.disconnect()
+
+    fun media(sessionId: String?, action: MediaAction) = engine.media(sessionId, action)
+
+    fun seekTo(sessionId: String?, positionMs: Long) =
+        engine.media(sessionId, MediaAction.SeekTo(positionMs.coerceAtLeast(0).toULong()))
+
+    fun setVolume(level: Int) = engine.setVolume(level)
+
+    fun clearNotice() = engine.clearNotice()
 
     override fun onCleared() {
         engine.close()

@@ -9,6 +9,7 @@
     <string name="action_disconnect">Disconnect</string>
     <string name="hint_tv_ip">Open Smart Control Agent on the TV. It shows the IP address and port to enter here.</string>
     <string name="tv_info">TV: %1$s (%2$s)</string>
+    <string name="tv_name">TV: %1$s</string>
 
     <string name="status_disconnected">Disconnected</string>
     <string name="status_discovering">Searching…</string>
@@ -21,4 +22,20 @@
     <string name="reason_version_mismatch">The TV app and this app are not compatible. Update both.</string>
     <string name="reason_revoked">This phone was removed from the TV.</string>
     <string name="reason_busy">The TV is already controlled by another phone.</string>
+
+    <string name="tab_tv">TV</string>
+    <string name="tab_playing">Playing</string>
+
+    <string name="now_playing_title">Now Playing</string>
+    <string name="np_connect_first">Connect to a TV first (TV tab).</string>
+    <string name="np_no_access">The TV app cannot see what is playing yet. On the TV, open Smart Control Agent and turn on notification access.</string>
+    <string name="np_nothing_playing">Nothing is playing on the TV. Start a video or a song and it will show up here.</string>
+    <string name="np_unknown_title">Unknown title</string>
+    <string name="np_buffering">Buffering…</string>
+    <string name="np_volume_fixed">Volume is controlled by another device, for example a soundbar.</string>
+
+    <string name="notice_permission">Turn on notification access for Smart Control Agent on the TV.</string>
+    <string name="notice_no_session">There is nothing to control on the TV right now.</string>
+    <string name="notice_unsupported">The app on the TV does not support this.</string>
+    <string name="notice_failed">The TV could not do that: %1$s</string>
 </resources>

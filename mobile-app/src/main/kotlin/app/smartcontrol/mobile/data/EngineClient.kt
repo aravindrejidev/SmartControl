@@ -6,11 +6,15 @@ import android.net.Network
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import uniffi.sc_ffi.CommandStatus
 import uniffi.sc_ffi.ConnectionState
 import uniffi.sc_ffi.Controller
 import uniffi.sc_ffi.ControllerListener
 import uniffi.sc_ffi.DisconnectReason
+import uniffi.sc_ffi.MediaAction
 import uniffi.sc_ffi.Peer
+import uniffi.sc_ffi.TvStateInfo
+import uniffi.sc_ffi.VolumeAction
 
 /**
  * Thin Kotlin wrapper around the Rust [Controller].
@@ -25,8 +29,13 @@ class EngineClient(context: Context, device: Peer) : ControllerListener {
     )
     val state: StateFlow<ConnectionState> = _state.asStateFlow()
 
-    private val _tv = MutableStateFlow<Peer?>(null)
-    val tv: StateFlow<Peer?> = _tv.asStateFlow()
+    /** Everything known about the TV; null while not connected. */
+    private val _tv = MutableStateFlow<TvStateInfo?>(null)
+    val tv: StateFlow<TvStateInfo?> = _tv.asStateFlow()
+
+    /** The last command failure reported by the TV, until the UI clears it. */
+    private val _notice = MutableStateFlow<CommandStatus?>(null)
+    val notice: StateFlow<CommandStatus?> = _notice.asStateFlow()
 
     private val controller = Controller(device, this)
 
@@ -51,8 +60,16 @@ class EngineClient(context: Context, device: Peer) : ControllerListener {
         }
     }
 
-    override fun onTvInfo(tv: Peer) {
-        _tv.value = tv
+    override fun onTvState(state: TvStateInfo) {
+        _tv.value = state
+    }
+
+    override fun onCommandResult(status: CommandStatus) {
+        _notice.value = status
+    }
+
+    fun clearNotice() {
+        _notice.value = null
     }
 
     fun connect(host: String, port: Int) {
@@ -61,6 +78,15 @@ class EngineClient(context: Context, device: Peer) : ControllerListener {
 
     fun disconnect() {
         controller.disconnect()
+    }
+
+    /** `sessionId = null` controls the TV's primary session. */
+    fun media(sessionId: String?, action: MediaAction) {
+        controller.sendMedia(sessionId, action)
+    }
+
+    fun setVolume(level: Int) {
+        controller.sendVolume(VolumeAction.Set(level.coerceIn(0, 65535).toUShort()))
     }
 
     fun close() {
